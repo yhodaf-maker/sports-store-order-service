@@ -1,4 +1,4 @@
-name: PR Quality and Security Validation
+name: PR Quality and Security
 
 on:
   pull_request:
@@ -13,8 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  branch-name:
+    name: Branch name validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Validate branch name
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          if [[ ! "$BRANCH_NAME" =~ ^(feature|bugfix|hotfix)/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            printf 'Invalid branch name: %s\n' "$BRANCH_NAME"
+            printf 'Use feature/, bugfix/, or hotfix/ followed by a lowercase kebab-case slug.\n'
+            exit 1
+          fi
+
   quality:
-    name: Python Quality and Tests
+    name: Ruff, pytest, and dependency validation
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -45,7 +61,7 @@ jobs:
         run: pytest
 
   secrets:
-    name: Gitleaks
+    name: Gitleaks history and file scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -80,7 +96,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" dir --redact .
 
   dockerfile:
-    name: Checkov Dockerfile
+    name: Checkov Dockerfile validation
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -98,7 +114,7 @@ jobs:
           soft_fail: false
 
   image:
-    name: Build and Scan Image
+    name: Trivy image vulnerability scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
