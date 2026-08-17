@@ -1,9 +1,9 @@
 import logging
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator, metrics
 
+from cors_config import add_cors_middleware
 from database import orders_collection
 from routes import orders
 
@@ -11,12 +11,7 @@ logger = logging.getLogger("order-service")
 
 app = FastAPI(title="Sports Store — Order Service")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+add_cors_middleware(app)
 
 app.include_router(orders.router, prefix="/api")
 
